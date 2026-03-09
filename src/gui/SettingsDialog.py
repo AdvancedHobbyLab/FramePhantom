@@ -1,0 +1,84 @@
+from PyQt6.QtWidgets import (
+    QApplication, QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
+    QLabel, QLineEdit, QCheckBox, QPushButton, QTabWidget, QComboBox, QSpinBox
+)
+from PyQt6.QtGui import QStandardItemModel, QStandardItem
+from PyQt6.QtCore import Qt, QSettings
+
+from src.core import Device
+
+class SettingsDialog(QDialog):
+    def __init__(self, parent, settings):
+        super().__init__(parent)
+
+        self.setWindowTitle("Settings")
+
+        self._settings = settings
+
+        # Build Widgets
+        layout = QVBoxLayout()
+        layout.addStretch()
+        layout.addLayout(self.__build_source_settings())
+        layout.addLayout(self.__build_button_box())
+        self.setLayout(layout)
+
+    def __build_source_settings(self):
+        # Build Model of Devices
+        devices = Device.GetDeviceList()
+
+        model = QStandardItemModel()
+        model.setHorizontalHeaderLabels(["Display", "Value"])
+        for dev in devices:
+            item = QStandardItem(dev[0])
+            item.setData(dev[1], Qt.ItemDataRole.UserRole)
+            model.appendRow(item)
+
+        # Create Layout
+        layout = QGridLayout()
+        layout.setColumnStretch(0, 0)
+        layout.setColumnStretch(1, 1)
+
+        # Add Device Selection
+        layout.addWidget(QLabel("Source: "), 0, 0)
+
+        self.device = QComboBox()
+        self.device.setModel(model)
+        layout.addWidget(self.device, 0, 1)
+
+        self._settings.beginGroup("Source")
+        device = self._settings.value("device", "")
+        self._settings.endGroup()
+
+        for row in range(model.rowCount()):
+            item = model.item(row)
+            if item.data(Qt.ItemDataRole.UserRole) == device:
+                self.device.setCurrentIndex(row)
+                break
+
+        return layout
+
+    def __build_button_box(self):
+        # Buttons: Save / Cancel
+        buttons_layout = QHBoxLayout()
+        buttons_layout.addStretch()
+        save_btn = QPushButton("Save")
+        cancel_btn = QPushButton("Cancel")
+        buttons_layout.addWidget(save_btn)
+        buttons_layout.addWidget(cancel_btn)
+
+        # Connect buttons
+        save_btn.clicked.connect(self.__save_clicked)
+        save_btn.clicked.connect(self.accept)  # accept closes dialog with QDialog.Accepted
+        cancel_btn.clicked.connect(self.reject)  # reject closes with QDialog.Rejected
+
+        return buttons_layout
+
+    def __save_clicked(self):
+        settings = self._settings
+
+        settings.beginGroup("Source")
+
+        settings.setValue("device", self.device.currentData(Qt.ItemDataRole.UserRole))
+
+        settings.endGroup()
+
