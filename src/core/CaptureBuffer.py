@@ -21,10 +21,10 @@ class CaptureBuffer(QObject):
 
     def AddImage(self, image):
         if self.path != "":
-            output_path = self.path / ("Capture_"+str(self.next_index)+".png")
+            output_path = self.path / ("Capture_"+str(self.next_index)+".jpg")
             self.next_index += 1
             image = image.convertToFormat(QImage.Format.Format_ARGB32)
-            if not image.save(str(output_path)):
+            if not image.save(str(output_path), "JPEG", 90):
                 print("Error Writing to: "+str(output_path))
 
         self.new_capture.emit(image)
@@ -43,7 +43,7 @@ class CaptureBuffer(QObject):
 
             try:
                 # Read files and capture order
-                pattern = re.compile("^Capture_(\d+)\.png$")
+                pattern = re.compile("^Capture_(\d+)\.jpg$")
                 for f in os.listdir(path):
                     match = pattern.match(f)
                     if match:
