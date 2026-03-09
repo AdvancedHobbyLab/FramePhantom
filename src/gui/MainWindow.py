@@ -23,6 +23,7 @@ class MainWindow(QMainWindow):
 
         self.image_source = ImageSource()
         self.capture_buffer = CaptureBuffer(self._settings)
+        self.capture_buffer.new_capture.connect(self.__new_capture)
 
         # Create MenuBar
         menu_bar = self.menuBar()
@@ -70,10 +71,10 @@ class MainWindow(QMainWindow):
         # Load Settings
         self.__load_settings()
 
+        self.capture_buffer.ReloadBuffer(force=True)
+
     def __capture_button_clicked(self, clicked):
         image = self.image_source.CaptureImage()
-
-        self.view.SetImage(image)
 
         self.capture_buffer.AddImage(image)
 
@@ -102,12 +103,17 @@ class MainWindow(QMainWindow):
 
         self.__load_settings()
 
+        self.capture_buffer.ReloadBuffer()
+
     def __load_settings(self):
         self._settings.beginGroup("Source")
         device = self._settings.value("device", "")
         if device != "":
             self.image_source.SetDevice(device)
         self._settings.endGroup()
+
+    def __new_capture(self, image):
+        self.view.SetImage(image)
 
     def closeEvent(self, event: QCloseEvent):
         self.image_source.StopVideo()

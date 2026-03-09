@@ -15,12 +15,17 @@ class ImageView(QGraphicsView):
         self.overlay_item = None
 
     def SetImage(self, qimage):
-        pixmap = QPixmap.fromImage(qimage)
+        if qimage is not None:
+            pixmap = QPixmap.fromImage(qimage)
 
-        if self.base_item is None:
-            self.base_item = self.scene.addPixmap(pixmap)
+            if self.base_item is None:
+                self.base_item = self.scene.addPixmap(pixmap)
+            else:
+                self.base_item.setPixmap(pixmap)
         else:
-            self.base_item.setPixmap(pixmap)
+            if self.base_item is not None:
+                self.scene.removeItem(self.base_item)
+                self.base_item = None
 
         self.setSceneRect(QRectF(pixmap.rect()))
         self.UpdateScreenRect()
