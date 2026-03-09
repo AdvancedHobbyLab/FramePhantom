@@ -101,7 +101,7 @@ class SettingsDialog(QDialog):
         folder = QFileDialog.getExistingDirectory(
             self,
             "Select Folder",
-            "",  # starting directory
+            self.output_edit.text(),  # starting directory
             QFileDialog.Option.ShowDirsOnly
         )
 
