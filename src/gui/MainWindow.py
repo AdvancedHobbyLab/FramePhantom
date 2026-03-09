@@ -8,6 +8,7 @@ from PyQt6.QtCore import QSettings
 from src.gui.ImageView import ImageView
 from src.gui.SettingsDialog import SettingsDialog
 from src.core.ImageSource import ImageSource
+from src.core.CaptureBuffer import CaptureBuffer
 from src.core import Device
 
 
@@ -21,6 +22,7 @@ class MainWindow(QMainWindow):
         self._settings = QSettings("AHL", "FramePhantom")
 
         self.image_source = ImageSource()
+        self.capture_buffer = CaptureBuffer(self._settings)
 
         # Create MenuBar
         menu_bar = self.menuBar()
@@ -72,6 +74,8 @@ class MainWindow(QMainWindow):
         image = self.image_source.CaptureImage()
 
         self.view.SetImage(image)
+
+        self.capture_buffer.AddImage(image)
 
     def __toggle_skin(self, clicked):
         if not self.skin_enabled:

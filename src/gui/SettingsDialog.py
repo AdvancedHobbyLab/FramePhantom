@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import (
     QApplication, QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QLineEdit, QCheckBox, QPushButton, QTabWidget, QComboBox, QSpinBox
+    QLabel, QLineEdit, QCheckBox, QPushButton, QTabWidget, QComboBox, QSpinBox,
+    QFileDialog
 )
 from PyQt6.QtGui import QStandardItemModel, QStandardItem
 from PyQt6.QtCore import Qt, QSettings
@@ -55,6 +56,18 @@ class SettingsDialog(QDialog):
                 self.device.setCurrentIndex(row)
                 break
 
+        # Add Save Directory
+        self.output_edit = QLineEdit(self._settings.value("Output/path", ""))
+        self.output_button = QPushButton("Select Folder")
+        self.output_button.clicked.connect(self.__output_button_clicked)
+
+        layout.addWidget(QLabel("Output: "), 1, 0)
+
+        hbox = QHBoxLayout()
+        hbox.addWidget(self.output_edit)
+        hbox.addWidget(self.output_button)
+        layout.addLayout(hbox, 1, 1)
+
         return layout
 
     def __build_button_box(self):
@@ -81,4 +94,17 @@ class SettingsDialog(QDialog):
         settings.setValue("device", self.device.currentData(Qt.ItemDataRole.UserRole))
 
         settings.endGroup()
+
+        settings.setValue("Output/path", self.output_edit.text())
+
+    def __output_button_clicked(self):
+        folder = QFileDialog.getExistingDirectory(
+            self,
+            "Select Folder",
+            "",  # starting directory
+            QFileDialog.Option.ShowDirsOnly
+        )
+
+        if folder:
+            self.output_edit.setText(folder)
 
