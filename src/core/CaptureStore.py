@@ -1,15 +1,14 @@
 import os
 import re
 
-from PyQt5.QtCore import pyqtSignal
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QImage
 
 from pathlib import Path
 
-class CaptureBuffer(QObject):
+class CaptureStore(QObject):
 
-    reload_buffer = pyqtSignal()
+    reload = pyqtSignal()
     new_capture = pyqtSignal(QImage)
 
     def __init__(self, settings):
@@ -29,8 +28,8 @@ class CaptureBuffer(QObject):
 
         self.new_capture.emit(image)
 
-    def ReloadBuffer(self, force=False):
-        print("Reloading Buffer")
+    def Reload(self, force=False):
+        print("Reloading Capture Store")
         path = self.settings.value("Output/path", "")
 
         if path == self.path and not force:
@@ -59,7 +58,7 @@ class CaptureBuffer(QObject):
 
         self.path = Path(path)
 
-        self.reload_buffer.emit()
+        self.reload.emit()
 
         if len(files)>0:
             image = QImage()
