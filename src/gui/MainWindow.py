@@ -9,6 +9,7 @@ from src.gui.ImageView import ImageView
 from src.gui.SettingsDialog import SettingsDialog
 from src.core.ImageSource import ImageSource
 from src.core.CaptureStore import CaptureStore
+from src.core.CaptureBuffer import CaptureBuffer
 from src.core import Device
 
 
@@ -23,7 +24,7 @@ class MainWindow(QMainWindow):
 
         self.image_source = ImageSource()
         self.capture_store = CaptureStore(self._settings)
-        self.capture_store.new_capture.connect(self.__new_capture)
+        self.capture_buffer = CaptureBuffer(self.capture_store)
 
         # Create MenuBar
         menu_bar = self.menuBar()
@@ -50,6 +51,7 @@ class MainWindow(QMainWindow):
         # Create ImageView
         self.view = ImageView()
         self.view.setMinimumSize(720, 480)
+        self.view.SetCaptureBuffer(self.capture_buffer)
         layout.addWidget(self.view)
 
         # Create Capture Button
@@ -111,9 +113,6 @@ class MainWindow(QMainWindow):
         if device != "":
             self.image_source.SetDevice(device)
         self._settings.endGroup()
-
-    def __new_capture(self, image):
-        self.view.SetImage(image)
 
     def closeEvent(self, event: QCloseEvent):
         self.image_source.StopVideo()

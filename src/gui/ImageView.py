@@ -1,3 +1,4 @@
+from PyQt5.QtCore import QBuffer
 from PyQt6.QtWidgets import (
     QGraphicsView, QGraphicsScene
 )
@@ -14,6 +15,8 @@ class ImageView(QGraphicsView):
         self.base_item = None
         self.overlay_item = None
 
+        self.__buffer = None
+
     def SetImage(self, qimage):
         if qimage is not None:
             pixmap = QPixmap.fromImage(qimage)
@@ -29,6 +32,19 @@ class ImageView(QGraphicsView):
 
         self.setSceneRect(QRectF(pixmap.rect()))
         self.UpdateScreenRect()
+
+    def SetCaptureBuffer(self, buffer):
+        if self.__buffer is not None:
+            try:
+                self.__buffer.add_capture.disconnect(self.__add_capture)
+                self.__buffer.remove_capture.disconnect(self.__remove_capture)
+            except TypeError:
+                pass
+
+        self.__buffer = buffer
+
+        self.__buffer.add_capture.connect(self.__add_capture)
+        self.__buffer.remove_capture.connect(self.__remove_capture)
 
     def SetOverlay(self, qimage, opacity=0.5):
         pixmap = QPixmap.fromImage(qimage)
@@ -67,3 +83,9 @@ class ImageView(QGraphicsView):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.UpdateScreenRect()
+
+    def __add_capture(self, image):
+        self.SetImage(image)
+
+    def __remove_capture(self, image):
+        pass
