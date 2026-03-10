@@ -1,69 +1,70 @@
-import os
-import re
-
-from PyQt5.QtCore import pyqtSignal
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QImage
 
-from pathlib import Path
-
 class CaptureBuffer(QObject):
 
-    reload_buffer = pyqtSignal()
-    new_capture = pyqtSignal(QImage)
+    add_capture = pyqtSignal(QImage, int)
+    remove_capture = pyqtSignal(QImage, int)
+    new_length = pyqtSignal(int)
 
-    def __init__(self, settings):
-        QObject.__init__(self)
-        self.settings = settings
-        self.path = ""
+    def __init__(self, store):
+        QObject.__init__(self, store)
 
-        self.next_index = 1
+        self.__store = store
+        self.__store.new_capture.connect(self.__add_capture)
+        self.__store.reload.connect(self.__reload_store)
 
-    def AddImage(self, image):
-        if self.path != "":
-            output_path = self.path / ("Capture_"+str(self.next_index)+".jpg")
-            self.next_index += 1
-            image = image.convertToFormat(QImage.Format.Format_ARGB32)
-            if not image.save(str(output_path), "JPEG", 90):
-                print("Error Writing to: "+str(output_path))
+        self.__buffer = {}
 
-        self.new_capture.emit(image)
+        self.__max_length = 1
 
-    def ReloadBuffer(self, force=False):
-        print("Reloading Buffer")
-        path = self.settings.value("Output/path", "")
+    def __len__(self):
+        return len(self.__buffer)
 
-        if path == self.path and not force:
+    def __getitem__(self, index):
+        return self.__buffer[index]
+
+    def SetMaxLength(self, max_length):
+        # Do nothing if unchanged
+        if max_length == self.__max_length:
             return
 
-        self.next_index = 1
-
-        if path != "":
-            files = []
-
-            try:
-                # Read files and capture order
-                pattern = re.compile("^Capture_(\d+)\.jpg$")
-                for f in os.listdir(path):
-                    match = pattern.match(f)
-                    if match:
-                        files.append([f, match[1]])
-
-            except Exception as e:
-                print("Error loading files from disk: "+str(e))
-
-            files.sort(key=lambda x: int(x[1]), reverse=True)
-
-            if len(files)>0:
-                self.next_index = int(files[0][1]) + 1
-
-        self.path = Path(path)
-
-        self.reload_buffer.emit()
-
-        if len(files)>0:
-            image = QImage()
-            image.load(str(self.path/files[0][0]))
-            self.new_capture.emit(image)
+        # Remove extra items
+        if len(self.__buffer) > max_length:
+            count = len(self.__buffer)-max_length
+            start = min(self.__buffer, default=self.__store.GetNumImages())
+            for index in range(start, start+count):
+                self.remove_capture.emit(self.__buffer[index], index)
+                self.__buffer.pop(index)
         else:
-            self.new_capture.emit(QImage())
+            count = min(max_length, self.__store.GetNumImages())-len(self.__buffer)
+            start = min(self.__buffer, default=self.__store.GetNumImages())
+            for index in range(start-1, start-count-1, -1):
+                image = self.__store.GetImage(index)
+                self.__buffer[index] = image
+                self.add_capture.emit(image, index)
+
+        self.__max_length = max_length
+        self.new_length.emit(max_length)
+
+    def __add_capture(self, image):
+        index = self.__store.GetNumImages()
+        self.__buffer[index] = image
+        self.add_capture.emit(image, index)
+
+    def __reload_store(self):
+        for index in reversed(self.__buffer):
+            self.remove_capture.emit(self.__buffer[index], index)
+
+        self.__buffer.clear()
+
+        length = min(self.__max_length, self.__store.GetNumImages())
+        for i in range(length):
+            index = self.__store.GetNumImages() - i
+            image = self.__store.GetImage(self.__store.GetNumImages()-i)
+            self.__buffer[index] = image
+            self.add_capture.emit(image, index)
+
+
+
+

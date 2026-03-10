@@ -8,6 +8,7 @@ from PyQt6.QtCore import QSettings
 from src.gui.ImageView import ImageView
 from src.gui.SettingsDialog import SettingsDialog
 from src.core.ImageSource import ImageSource
+from src.core.CaptureStore import CaptureStore
 from src.core.CaptureBuffer import CaptureBuffer
 from src.core import Device
 
@@ -22,8 +23,8 @@ class MainWindow(QMainWindow):
         self._settings = QSettings("AHL", "FramePhantom")
 
         self.image_source = ImageSource()
-        self.capture_buffer = CaptureBuffer(self._settings)
-        self.capture_buffer.new_capture.connect(self.__new_capture)
+        self.capture_store = CaptureStore(self._settings)
+        self.capture_buffer = CaptureBuffer(self.capture_store)
 
         # Create MenuBar
         menu_bar = self.menuBar()
@@ -50,6 +51,7 @@ class MainWindow(QMainWindow):
         # Create ImageView
         self.view = ImageView()
         self.view.setMinimumSize(720, 480)
+        self.view.SetCaptureBuffer(self.capture_buffer)
         layout.addWidget(self.view)
 
         # Create Capture Button
@@ -71,12 +73,12 @@ class MainWindow(QMainWindow):
         # Load Settings
         self.__load_settings()
 
-        self.capture_buffer.ReloadBuffer(force=True)
+        self.capture_store.Reload(force=True)
 
     def __capture_button_clicked(self, clicked):
         image = self.image_source.CaptureImage()
 
-        self.capture_buffer.AddImage(image)
+        self.capture_store.AddImage(image)
 
     def __toggle_skin(self, clicked):
         if not self.skin_enabled:
@@ -103,7 +105,7 @@ class MainWindow(QMainWindow):
 
         self.__load_settings()
 
-        self.capture_buffer.ReloadBuffer()
+        self.capture_store.Reload()
 
     def __load_settings(self):
         self._settings.beginGroup("Source")
@@ -112,8 +114,8 @@ class MainWindow(QMainWindow):
             self.image_source.SetDevice(device)
         self._settings.endGroup()
 
-    def __new_capture(self, image):
-        self.view.SetImage(image)
+        self.capture_buffer.SetMaxLength(int(self._settings.value("Display/max_buffer", 1)))
+
 
     def closeEvent(self, event: QCloseEvent):
         self.image_source.StopVideo()

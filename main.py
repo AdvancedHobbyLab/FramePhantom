@@ -28,8 +28,8 @@ if __name__ == "__main__":
     timer.timeout.connect(lambda: None)
 
     # Create and show the main window
+    print("Starting...")
     window = MainWindow()
     window.show()
 
-    print("Starting...")
     sys.exit(app.exec())

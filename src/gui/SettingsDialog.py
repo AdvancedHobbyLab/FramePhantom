@@ -68,6 +68,15 @@ class SettingsDialog(QDialog):
         hbox.addWidget(self.output_button)
         layout.addLayout(hbox, 1, 1)
 
+        # Add Buffer Control
+        self.max_buffer = QSpinBox()
+        self.max_buffer.setMinimum(1)
+        self.max_buffer.setMaximum(20)
+        self.max_buffer.setValue(int(self._settings.value("Display/max_buffer", 1)))
+
+        layout.addWidget(QLabel("Max Buffer: "), 2, 0)
+        layout.addWidget(self.max_buffer, 2, 1)
+
         return layout
 
     def __build_button_box(self):
@@ -96,6 +105,8 @@ class SettingsDialog(QDialog):
         settings.endGroup()
 
         settings.setValue("Output/path", self.output_edit.text())
+
+        settings.setValue("Display/max_buffer", self.max_buffer.value())
 
     def __output_button_clicked(self):
         folder = QFileDialog.getExistingDirectory(
