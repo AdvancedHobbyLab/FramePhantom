@@ -1,13 +1,14 @@
-from PyQt5.QtCore import QBuffer
 from PyQt6.QtWidgets import (
     QGraphicsView, QGraphicsScene
 )
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QPixmap, QColor
 from PyQt6.QtCore import Qt, QRectF
 
 class ImageView(QGraphicsView):
     def __init__(self):
         super().__init__()
+
+        self.setBackgroundBrush(QColor("black"))
 
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
