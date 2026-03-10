@@ -20,7 +20,7 @@ class CaptureStore(QObject):
 
     def AddImage(self, image):
         if self.path != "":
-            output_path = self.path / ("Capture_"+str(self.next_index)+".jpg")
+            output_path = self.__get_capture_path(self.next_index)
             self.next_index += 1
             image = image.convertToFormat(QImage.Format.Format_ARGB32)
             if not image.save(str(output_path), "JPEG", 90):
@@ -29,11 +29,12 @@ class CaptureStore(QObject):
         self.new_capture.emit(image)
 
     def Reload(self, force=False):
-        print("Reloading Capture Store")
         path = self.settings.value("Output/path", "")
 
-        if path == self.path and not force:
+        if Path(path) == self.path and not force:
             return
+
+        print("Reloading Capture Store")
 
         self.next_index = 1
 
@@ -60,9 +61,13 @@ class CaptureStore(QObject):
 
         self.reload.emit()
 
-        if len(files)>0:
-            image = QImage()
-            image.load(str(self.path/files[0][0]))
-            self.new_capture.emit(image)
-        else:
-            self.new_capture.emit(QImage())
+    def GetNumImages(self):
+        return self.next_index-1
+
+    def GetImage(self, index):
+        image = QImage()
+        image.load(self.__get_capture_path(index))
+        return image
+
+    def __get_capture_path(self, index):
+        return str(Path(self.path) / ("Capture_"+str(index)+".jpg"))

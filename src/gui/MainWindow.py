@@ -114,6 +114,9 @@ class MainWindow(QMainWindow):
             self.image_source.SetDevice(device)
         self._settings.endGroup()
 
+        self.capture_buffer.SetMaxLength(int(self._settings.value("Display/max_buffer", 1)))
+
+
     def closeEvent(self, event: QCloseEvent):
         self.image_source.StopVideo()
         super().closeEvent(event)
