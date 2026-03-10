@@ -113,7 +113,7 @@ class ImageSource(QObject):
             h,
             bytes_per_line,
             QImage.Format.Format_BGR888
-        )
+        ).copy()
 
     def _UpdateFrame(self, image):
         self.frame_mutex.lock()
